@@ -38,7 +38,7 @@ pub enum Error {
 // Is this cursed? Yes.
 impl From<std::convert::Infallible> for Error {
     fn from(nope: std::convert::Infallible) -> Self {
-        nope
+        match nope {}
     }
 }
 
