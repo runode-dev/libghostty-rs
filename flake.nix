@@ -20,7 +20,7 @@
     };
     ghostty = {
       # vt-1.1.0, pinned by commit so tag changes cannot alter the source.
-      url = "github:ghostty-org/ghostty/58deb5fb92503433c9da25047f9e7932b0ef1a2c";
+      url = "github:ghostty-org/ghostty/8f8705b5dd28b6bf67d080ee8d48705e2a3e285f";
     };
   };
 

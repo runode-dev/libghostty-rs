@@ -2,8 +2,8 @@
 
 pub const VT_VERSION_MAJOR: u32 = 1;
 pub const VT_VERSION_MINOR: u32 = 1;
-pub const VT_VERSION_PATCH: u32 = 0;
-pub const VT_VERSION: &::core::ffi::CStr = c"1.1.0";
+pub const VT_VERSION_PATCH: u32 = 1;
+pub const VT_VERSION: &::core::ffi::CStr = c"1.1.1";
 pub const IMAGE_LAYER_MASK_BELOW_BACKGROUND: u32 = 1;
 pub const IMAGE_LAYER_MASK_BELOW_TEXT: u32 = 2;
 pub const IMAGE_LAYER_MASK_ABOVE_TEXT: u32 = 4;
@@ -2725,9 +2725,9 @@ pub type TerminalResetFn = ::core::option::Option<
 pub mod TerminalResizeWindowTag {
     #[doc = " The kind of window resize request passed to a\n GhosttyTerminalResizeWindowFn callback.\n\n New kinds may be added in later versions. Callbacks should ignore any\n tag they don't handle.\n"]
     pub type Type = ::core::ffi::c_int;
-    #[doc = " Resize the window's text area to a size in rows and columns\n (CSI 8 ; rows ; columns t). The value is in `value.grid`."]
+    #[doc = " Resize the window's text area to a size in rows and columns\n (CSI 8 ; rows ; columns t or DECCOLM). The value is in `value.grid`."]
     pub const GRID: Type = 0;
-    #[doc = " Resize the window's text area to a size in rows and columns\n (CSI 8 ; rows ; columns t). The value is in `value.grid`."]
+    #[doc = " Resize the window's text area to a size in rows and columns\n (CSI 8 ; rows ; columns t or DECCOLM). The value is in `value.grid`."]
     pub const MAX_VALUE: Type = 2147483647;
 }
 #[doc = " A request to resize the window's text area to a size in rows and columns.\n"]
@@ -2773,7 +2773,7 @@ impl Default for TerminalResizeWindow {
         }
     }
 }
-#[doc = " Callback function type for window resize requests.\n\n Called synchronously when the running program asks to resize the window,\n such as with CSI 8 ; rows ; columns t. Check `request->tag` first, because\n more kinds of requests may be reported in later versions. The terminal is\n not resized by this: you decide whether to allow the request,\n and if so resizes its window and the terminal. Letting any\n program resize the window is a nuisance at best, so consider making this\n opt-in for users.\n\n"]
+#[doc = " Callback function type for window resize requests.\n\n Called synchronously when the running program asks to resize the window,\n such as with CSI 8 ; rows ; columns t or DECCOLM. Check `request->tag`\n first, because more kinds of requests may be reported in later versions.\n The terminal is not resized by this: you decide whether to allow the\n request, and if so resize your window and the terminal. Letting any\n program resize the window is a nuisance at best, so consider making this\n opt-in for users.\n\n If you allow the request, call ghostty_terminal_resize() from within this\n callback. The rest of the same ghostty_terminal_vt_write() then uses the new\n size. Programs that use DECCOLM often draw right after it, so resizing\n later leaves their output laid out at the old width.\n\n"]
 pub type TerminalResizeWindowFn = ::core::option::Option<
     unsafe extern "C" fn(
         terminal: Terminal,
@@ -2942,9 +2942,9 @@ pub mod TerminalOption {
     pub const XT_CHECKSUM_EXTENSION: Type = 46;
     #[doc = " Callback invoked when the running program sends a program status\n report via OSC 7501. Set to NULL to ignore these reports.\n\n Programs may ask whether the terminal supports the protocol by\n sending `OSC 7501 ; ?`. While this callback is set, the terminal\n answers through GHOSTTY_TERMINAL_OPT_WRITE_PTY with `?` followed by\n the states and kinds it accepts:\n\n program:  ESC ] 7501 ; ? ST\n terminal: ESC ] 7501 ; ?:states=idle,working,done,blocked,error:kinds=permission,question,auth ST\n\n While this callback is NULL, the query gets no reply, so a program\n that asks sees the protocol as unsupported. Asking is optional, so\n programs may send reports anyway. Those are dropped. Set a write_pty\n callback too, or programs never see the reply.\n\n Input type: GhosttyTerminalProgramStatusFn"]
     pub const PROGRAM_STATUS: Type = 47;
-    #[doc = " Callback invoked when the running program asks to resize the window,\n such as with CSI 8 ; rows ; columns t. Set to NULL to ignore resize\n requests.\n\n Input type: GhosttyTerminalResizeWindowFn"]
+    #[doc = " Callback invoked when the running program asks to resize the window,\n such as with CSI 8 ; rows ; columns t or DECCOLM. Set to NULL to ignore\n resize requests.\n\n Input type: GhosttyTerminalResizeWindowFn"]
     pub const RESIZE_WINDOW: Type = 48;
-    #[doc = " Callback invoked when the running program asks to resize the window,\n such as with CSI 8 ; rows ; columns t. Set to NULL to ignore resize\n requests.\n\n Input type: GhosttyTerminalResizeWindowFn"]
+    #[doc = " Callback invoked when the running program asks to resize the window,\n such as with CSI 8 ; rows ; columns t or DECCOLM. Set to NULL to ignore\n resize requests.\n\n Input type: GhosttyTerminalResizeWindowFn"]
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod TerminalData {

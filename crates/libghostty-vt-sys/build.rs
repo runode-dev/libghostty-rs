@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 // Kept at top level because flake.nix's bindings-fresh check matches these
 // lines verbatim.
 #[cfg(feature = "vendored")]
-const GHOSTTY_COMMIT: &str = "58deb5fb92503433c9da25047f9e7932b0ef1a2c";
+const GHOSTTY_COMMIT: &str = "8f8705b5dd28b6bf67d080ee8d48705e2a3e285f";
 #[cfg(feature = "vendored")]
 const GHOSTTY_VERSION: &str = "1.1.0";
 
