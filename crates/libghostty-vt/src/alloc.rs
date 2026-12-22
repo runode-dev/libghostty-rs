@@ -86,12 +86,14 @@ impl<T> Object<'_, T> {
 }
 
 /// Borrowed version of `Object`.
+#[cfg(feature = "kitty-graphics")]
 #[derive(Debug)]
 pub(crate) struct Ref<'a, T> {
     pub(crate) ptr: NonNull<T>,
     _phan: PhantomData<&'a ()>,
 }
 
+#[cfg(feature = "kitty-graphics")]
 impl<T> Ref<'_, T> {
     pub(crate) fn new(raw: *mut T) -> Result<Self> {
         let ptr = NonNull::new(raw).ok_or(Error::OutOfMemory)?;
