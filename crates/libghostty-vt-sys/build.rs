@@ -1,8 +1,9 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
-// Keep the release version and checksums in sync with the bindings and Nix pin.
-// The commit records which source revision this release corresponds to.
+// The commit is the source revision the bindings and the Nix pin follow. The
+// version is the release that vendored builds download when GHOSTTY_SOURCE_DIR
+// is not set; its headers must declare the same ABI as the commit's.
 // Kept at top level because flake.nix's bindings-fresh check matches these
 // lines verbatim.
 #[cfg(feature = "vendored")]
@@ -438,7 +439,7 @@ mod vendored {
     /// A failed download or extraction never writes the completion stamp, and
     /// network failures never silently switch to a different library or source.
     fn fetch_ghostty(out_dir: &Path) -> PathBuf {
-        eprintln!("Using Ghostty {GHOSTTY_VERSION} (source revision {GHOSTTY_COMMIT})");
+        eprintln!("Using Ghostty {GHOSTTY_VERSION} (bindings generated from {GHOSTTY_COMMIT})");
         let name = format!("libghostty-vt-{GHOSTTY_VERSION}.tar.gz");
         // Keep the unpacked directory name short rather than using the 64-char
         // SHA-256: Cargo's OUT_DIR on Windows is already deep, and a long parent

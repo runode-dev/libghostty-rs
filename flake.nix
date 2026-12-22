@@ -19,7 +19,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     ghostty = {
-      # vt-1.1.0, pinned by commit so tag changes cannot alter the source.
+      # Pinned by commit so tag changes cannot alter the source.
       url = "github:ghostty-org/ghostty/8f8705b5dd28b6bf67d080ee8d48705e2a3e285f";
     };
   };
@@ -92,36 +92,37 @@
         ghosttySourceLib = ghostty.packages.${system}.libghostty-vt;
         # The release contains a universal macOS archive, but no dylib. Keep
         # the upstream derivation for dynamic-link coverage and use the signed
-        # release's checksum for ordinary static builds. Tie it to the source
-        # pin so a later bindings bump cannot silently use an older archive.
+        # release's checksum for ordinary static builds. The archive is only
+        # used while the source pin is the release commit; any other pin
+        # builds from source so the bindings never link an older archive.
+        releaseRev = "58deb5fb92503433c9da25047f9e7932b0ef1a2c";
         ghosttyLib =
-          if pkgs.stdenv.isDarwin
+          if pkgs.stdenv.isDarwin && ghostty.rev == releaseRev
           then
-            assert ghostty.rev == "58deb5fb92503433c9da25047f9e7932b0ef1a2c";
-              pkgs.runCommand "libghostty-vt-1.1.0-macos" {
-                src = pkgs.fetchurl {
-                  url = "https://release.files.ghostty.org/libghostty-vt/1.1.0/ghostty-vt-1.1.0.xcframework.zip";
-                  sha256 = "sha256-tfOLQ4sVKpgU7LF7l7gwPmGlZTNhMDT0SGr0OV3vI2o=";
-                };
-                nativeBuildInputs = [pkgs.unzip];
-              } ''
-                unzip -q "$src"
-                slice=ghostty-vt.xcframework/macos-arm64_x86_64
-                mkdir -p "$out/lib/pkgconfig"
-                cp "$slice/libghostty-vt.a" "$out/lib/"
-                cp -R "$slice/Headers" "$out/include"
-                cat > "$out/lib/pkgconfig/libghostty-vt-static.pc" <<EOF
-                prefix=$out
-                libdir=\''${prefix}/lib
-                includedir=\''${prefix}/include
+            pkgs.runCommand "libghostty-vt-1.1.0-macos" {
+              src = pkgs.fetchurl {
+                url = "https://release.files.ghostty.org/libghostty-vt/1.1.0/ghostty-vt-1.1.0.xcframework.zip";
+                sha256 = "sha256-tfOLQ4sVKpgU7LF7l7gwPmGlZTNhMDT0SGr0OV3vI2o=";
+              };
+              nativeBuildInputs = [pkgs.unzip];
+            } ''
+              unzip -q "$src"
+              slice=ghostty-vt.xcframework/macos-arm64_x86_64
+              mkdir -p "$out/lib/pkgconfig"
+              cp "$slice/libghostty-vt.a" "$out/lib/"
+              cp -R "$slice/Headers" "$out/include"
+              cat > "$out/lib/pkgconfig/libghostty-vt-static.pc" <<EOF
+              prefix=$out
+              libdir=\''${prefix}/lib
+              includedir=\''${prefix}/include
 
-                Name: libghostty-vt-static
-                Description: Ghostty VT library (static)
-                Version: 1.1.0
-                Libs: -L\''${libdir} -lghostty-vt
-                Cflags: -I\''${includedir}
-                EOF
-              ''
+              Name: libghostty-vt-static
+              Description: Ghostty VT library (static)
+              Version: 1.1.0
+              Libs: -L\''${libdir} -lghostty-vt
+              Cflags: -I\''${includedir}
+              EOF
+            ''
           else ghosttySourceLib;
 
         miriCommand = pkgs.writeShellApplication {
@@ -262,9 +263,9 @@
                 fi
                 release_version=$(sed -n 's/^#define GHOSTTY_VT_VERSION "\([^"]*\)"$/\1/p' \
                   ${ghostty}/include/ghostty/vt/version.h)
-                if [ -z "$release_version" ] || ! grep -qFx \
+                if [ "${ghostty.rev}" = "${releaseRev}" ] && { [ -z "$release_version" ] || ! grep -qFx \
                   "const GHOSTTY_VERSION: &str = \"$release_version\";" \
-                  crates/libghostty-vt-sys/build.rs; then
+                  crates/libghostty-vt-sys/build.rs; }; then
                   echo "error: GHOSTTY_VERSION in build.rs must match the pinned Ghostty headers ($release_version)." >&2
                   echo "Update the release version and download checksums together." >&2
                   exit 1
