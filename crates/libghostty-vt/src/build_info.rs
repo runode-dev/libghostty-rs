@@ -177,7 +177,7 @@ pub enum OptimizeMode {
 #[non_exhaustive]
 pub enum Feature {
     /// Whether this build includes the `kitty_graphics` feature, which provides
-    /// the Kitty graphics protocol and the [`crate::kitty::graphics`] module.
+    /// the Kitty graphics protocol and the `kitty::graphics` module.
     ///
     /// It is always false on targets without an operating system, such as
     /// `wasm32-freestanding`.

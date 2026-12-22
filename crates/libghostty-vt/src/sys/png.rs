@@ -44,7 +44,7 @@ pub trait DecodePng: Sync + 'static {
     ) -> Option<DecodedImage<'alloc>>;
 }
 
-/// The PNG decoder for the [Kitty graphics protocol](crate::kitty::graphics).
+/// The PNG decoder for the Kitty graphics protocol.
 ///
 /// When installed, the terminal can accept PNG images via the Kitty graphics
 /// protocol. Otherwise, PNG decoding is unsupported and PNG image data
