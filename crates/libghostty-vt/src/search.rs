@@ -432,6 +432,39 @@ impl<'alloc> Search<'alloc> {
     ) -> Result<Matches<'t>> {
         self.read_matches(terminal, storage, ffi::SearchData::VIEWPORT_MATCHES)
     }
+
+    /// The currently selected match, or `None` when nothing is selected.
+    ///
+    /// Unlike [`Self::select_next`] and [`Self::select_prev`], this doesn't
+    /// move the selection, so it can be called for every frame to draw the
+    /// selected match differently from the other
+    /// [viewport matches](Self::viewport_matches).
+    ///
+    /// This first [runs](Self::run) the search until it is caught up with the
+    /// terminal, since only then are results in evicted scrollback pruned. If
+    /// the search is already caught up, that is a single feed.
+    pub fn selected_match<'t>(
+        &mut self,
+        terminal: &'t Terminal<'_>,
+    ) -> Result<Option<Selection<'t>>> {
+        self.run(terminal)?;
+
+        let mut selection = ffi::Selection::default();
+        // SAFETY: Reading only touches search-owned memory.
+        let result = unsafe {
+            ffi::ghostty_search_get(
+                self.inner.as_raw(),
+                ffi::SearchData::SELECTED_MATCH,
+                (&raw mut selection).cast(),
+            )
+        };
+        let selection = from_optional_result(result, selection)?;
+
+        // SAFETY: The search is caught up, so the selection points into live
+        // pages of this terminal, which cannot change while it is borrowed
+        // for `'t`.
+        Ok(selection.map(|raw| unsafe { Selection::from_raw(self.terminal, raw) }))
+    }
 }
 
 impl value::sealed::Sealed for Search<'_> {}
@@ -776,6 +809,30 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(row(&selected), row(&oldest));
+
+        // It can also be read back without moving the selection.
+        let selected = search.selected_match(&terminal).unwrap().unwrap();
+        assert!(selected.equals(&oldest).unwrap());
+        search.set_needle(&mut terminal, b"").unwrap();
+        assert!(search.selected_match(&terminal).unwrap().is_none());
+    }
+
+    #[test]
+    fn selected_match_is_gone_once_its_row_is_evicted() {
+        let mut terminal = Terminal::new(80, 24).unwrap();
+        terminal.set_scrollback_max_lines(Some(100)).unwrap();
+        terminal.vt_write(b"needle\r\n");
+        terminal.vt_write("\r\n".repeat(50).as_bytes());
+
+        let mut search = Search::new(&terminal).unwrap();
+        search.set_needle(&mut terminal, b"needle").unwrap();
+        search.run(&terminal).unwrap();
+        search.select_next(&terminal).unwrap().unwrap();
+        assert!(search.selected_match(&terminal).unwrap().is_some());
+
+        // Nothing feeds the search between the eviction and the read.
+        terminal.vt_write("filler\r\n".repeat(5000).as_bytes());
+        assert!(search.selected_match(&terminal).unwrap().is_none());
     }
 
     #[test]
